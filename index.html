@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Snake Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 100%);
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(180deg, #3d7d4f 0%, #2d5a3d 50%, #1a472a 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Start Screen */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(26, 71, 42, 0.95) 0%, rgba(45, 90, 61, 0.95) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            gap: 40px;
+        }
+
+        #startScreen.hidden {
+            display: none;
+        }
+
+        .title {
+            font-size: 48px;
+            color: #ffd700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #a8d5ba;
+            text-align: center;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .difficulty-btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 3px solid #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+            color: #ffd700;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .difficulty-btn:hover {
+            background: rgba(255, 215, 0, 0.2);
+            transform: scale(1.05);
+        }
+
+        .difficulty-btn.selected {
+            background: #ffd700;
+            color: #1a472a;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(26, 71, 42, 0.95) 0%, rgba(45, 90, 61, 0.95) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            gap: 30px;
+        }
+
+        #gameOverScreen.hidden {
+            display: none;
+        }
+
+        .game-over-title {
+            font-size: 42px;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            font-weight: bold;
+        }
+
+        .final-score {
+            font-size: 28px;
+            color: #ffd700;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #ffd700;
+            color: #1a472a;
+        }
+
+        .btn-primary:hover {
+            background: #ffed4e;
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: #a8d5ba;
+            color: #1a472a;
+        }
+
+        .btn-secondary:hover {
+            background: #c0e8cc;
+            transform: scale(1.05);
+        }
+
+        /* HUD */
+        .hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #ffd700;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        .score-display {
+            display: flex;
+            gap: 40px;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pause-btn {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .pause-btn:hover {
+            background: rgba(255, 215, 0, 0.3);
+        }
+
+        /* Pause Screen */
+        #pauseScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 71, 42, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            gap: 30px;
+        }
+
+        #pauseScreen.hidden {
+            display: none;
+        }
+
+        .pause-title {
+            font-size: 42px;
+            color: #ffd700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            font-weight: bold;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #startScreen:not(.hidden),
+        #gameOverScreen:not(.hidden),
+        #pauseScreen:not(.hidden) {
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-2px, -2px); }
+            20%, 40%, 60%, 80% { transform: translate(2px, 2px); }
+        }
+
+        .shake {
+            animation: shake 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start Screen -->
+        <div id="startScreen">
+            <div class="title">🐍 SNAKE GAME</div>
+            <div class="subtitle">Select a difficulty level to begin</div>
+            <div class="difficulty-selector">
+                <button class="difficulty-btn" data-difficulty="easy">EASY</button>
+                <button class="difficulty-btn" data-difficulty="medium">MEDIUM</button>
+                <button class="difficulty-btn" data-difficulty="hard">HARD</button>
+            </div>
+            <button class="btn btn-primary" id="startBtn" style="padding: 15px 40px; font-size: 18px;">START GAME</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="hidden">
+            <div class="game-over-title">GAME OVER</div>
+            <div class="final-score" id="finalScore">Score: 0</div>
+            <div class="button-group">
+                <button class="btn btn-primary" id="replayBtn">PLAY AGAIN</button>
+                <button class="btn btn-secondary" id="menuBtn">MAIN MENU</button>
+            </div>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pauseScreen" class="hidden">
+            <div class="pause-title">PAUSED</div>
+            <div class="button-group">
+                <button class="btn btn-primary" id="resumeBtn">RESUME</button>
+                <button class="btn btn-secondary" id="menuPauseBtn">MAIN MENU</button>
+            </div>
+        </div>
+
+        <!-- HUD -->
+        <div class="hud" id="hud">
+            <div class="score-display">
+                <div class="score-item">
+                    <span>Score:</span>
+                    <span id="scoreDisplay">0</span>
+                </div>
+                <div class="score-item">
+                    <span>Difficulty:</span>
+                    <span id="difficultyDisplay">-</span>
+                </div>
+            </div>
+            <button class="pause-btn" id="pauseBtn">⏸ PAUSE</button>
+        </div>
+    </div>
+
+    <script>
+        // ============ CONSTANTS & CONFIG ============
+        const GRID_SIZE = 20;
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 600;
+        const DIFFICULTY_SETTINGS = {
+            easy: {
+                speed: 5,
+                speedIncrement: 0.002,
+                gridSize: 25,
+                label: 'EASY'
+            },
+            medium: {
+                speed: 8,
+                speedIncrement: 0.004,
+                gridSize: 20,
+                label: 'MEDIUM'
+            },
+            hard: {
+                speed: 12,
+                speedIncrement: 0.008,
+                gridSize: 15,
+                label: 'HARD'
+            }
+        };
+
+        // ============ GAME STATE ============
+        let gameState = {
+            snake: [],
+            food: null,
+            score: 0,
+            gameActive: false,
+            gamePaused: false,
+            difficulty: 'medium',
+            gameSpeed: 8,
+            frameCounter: 0,
+            baseGameSpeed: 8,
+            shakeIntensity: 0,
+            selectedDifficulty: 'medium'
+        };
+
+        // ============ DOM ELEMENTS ============
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const hud = document.getElementById('hud');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const difficultyDisplay = document.getElementById('difficultyDisplay');
+        const finalScore = document.getElementById('finalScore');
+        const startBtn = document.getElementById('startBtn');
+        const replayBtn = document.getElementById('replayBtn');
+        const menuBtn = document.getElementById('menuBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const menuPauseBtn = document.getElementById('menuPauseBtn');
+        const gameContainer = document.getElementById('gameContainer');
+
+        // ============ AUDIO SETUP ============
+        // Create simple beep sound when food is eaten
+        function playEatSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        // ============ INITIALIZATION ============
+        function initGame() {
+            const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
+            const gridSize = settings.gridSize;
+            
+            // Initialize snake in center
+            gameState.snake = [
+                { x: Math.floor(CANVAS_WIDTH / gridSize / 2), y: Math.floor(CANVAS_HEIGHT / gridSize / 2) },
+                { x: Math.floor(CANVAS_WIDTH / gridSize / 2) - 1, y: Math.floor(CANVAS_HEIGHT / gridSize / 2) },
+                { x: Math.floor(CANVAS_WIDTH / gridSize / 2) - 2, y: Math.floor(CANVAS_HEIGHT / gridSize / 2) }
+            ];
+            
+            gameState.food = generateFood();
+            gameState.score = 0;
+            gameState.gameSpeed = settings.speed;
+            gameState.baseGameSpeed = settings.speed;
+            gameState.gameActive = true;
+            gameState.gamePaused = false;
+            gameState.frameCounter = 0;
+            
+            difficultyDisplay.textContent = settings.label;
+            hideAllScreens();
+            hud.style.display = 'flex';
+            pauseBtn.style.display = 'block';
+        }
+
+        function generateFood() {
+            const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
+            const gridSize = settings.gridSize;
+            const maxX = Math.floor(CANVAS_WIDTH / gridSize);
+            const maxY = Math.floor(CANVAS_HEIGHT / gridSize);
+            
+            let newFood;
+            let isOnSnake;
+            
+            do {
+                isOnSnake = false;
+                newFood = {
+                    x: Math.floor(Math.random() * maxX),
+                    y: Math.floor(Math.random() * maxY)
+                };
+                
+                // Check if food is on snake
+                for (let segment of gameState.snake) {
+                    if (segment.x === newFood.x && segment.y === newFood.y) {
+                        isOnSnake = true;
+                        break;
+                    }
+                }
+            } while (isOnSnake);
+            
+            return newFood;
+        }
+
+        // ============ INPUT HANDLING ============
+        let nextDirection = { x: 1, y: 0 };
+        let currentDirection = { x: 1, y: 0 };
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameState.gameActive || gameState.gamePaused) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (currentDirection.y === 0) nextDirection = { x: 0, y: -1 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowDown':
+                    if (currentDirection.y === 0) nextDirection = { x: 0, y: 1 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowLeft':
+                    if (currentDirection.x === 0) nextDirection = { x: -1, y: 0 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                    if (currentDirection.x === 0) nextDirection = { x: 1, y: 0 };
+                    e.preventDefault();
+                    break;
+            }
+        });
+
+        // ============ UI EVENT LISTENERS ============
+        document.querySelectorAll('.difficulty-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.selectedDifficulty = btn.dataset.difficulty;
+            });
+        });
+
+        startBtn.addEventListener('click', () => {
+            gameState.difficulty = gameState.selectedDifficulty;
+            initGame();
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            gameState.gamePaused = !gameState.gamePaused;
+            if (gameState.gamePaused) {
+                pauseScreen.classList.remove('hidden');
+            } else {
+                pauseScreen.classList.add('hidden');
+            }
+        });
+
+        resumeBtn.addEventListener('click', () => {
+            gameState.gamePaused = false;
+            pauseScreen.classList.add('hidden');
+        });
+
+        replayBtn.addEventListener('click', () => {
+            initGame();
+        });
+
+        menuBtn.addEventListener('click', showStartScreen);
+        menuPauseBtn.addEventListener('click', showStartScreen);
+
+        function hideAllScreens() {
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
+            hud.style.display = 'none';
+        }
+
+        function showStartScreen() {
+            hideAllScreens();
+            gameState.gameActive = false;
+            gameState.gamePaused = false;
+            startScreen.classList.remove('hidden');
+            document.querySelectorAll('.difficulty-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelector(`[data-difficulty="${gameState.selectedDifficulty}"]`).classList.add('selected');
+        }
+
+        // ============ GAME LOGIC ============
+        function updateGame() {
+            if (!gameState.gameActive || gameState.gamePaused) return;
+
+            gameState.frameCounter++;
+            const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
+            const gridSize = settings.gridSize;
+
+            // Update speed based on score
+            gameState.gameSpeed = gameState.baseGameSpeed + (gameState.score * settings.speedIncrement);
+
+            // Move snake
+            if (gameState.frameCounter >= Math.max(2, Math.round(60 / gameState.gameSpeed))) {
+                gameState.frameCounter = 0;
+                currentDirection = nextDirection;
+
+                const head = gameState.snake[0];
+                const newHead = {
+                    x: head.x + currentDirection.x,
+                    y: head.y + currentDirection.y
+                };
+
+                // Check wall collision
+                const maxX = Math.floor(CANVAS_WIDTH / gridSize);
+                const maxY = Math.floor(CANVAS_HEIGHT / gridSize);
+
+                if (newHead.x < 0 || newHead.x >= maxX || newHead.y < 0 || newHead.y >= maxY) {
+                    endGame();
+                    return;
+                }
+
+                // Check self collision
+                for (let segment of gameState.snake) {
+                    if (newHead.x === segment.x && newHead.y === segment.y) {
+                        endGame();
+                        return;
+                    }
+                }
+
+                gameState.snake.unshift(newHead);
+
+                // Check food collision
+                if (newHead.x === gameState.food.x && newHead.y === gameState.food.y) {
+                    gameState.score++;
+                    scoreDisplay.textContent = gameState.score;
+                    gameState.food = generateFood();
+                    playEatSound();
+                    gameState.shakeIntensity = 0.3;
+                    
+                    // Visual feedback
+                    gameContainer.classList.add('shake');
+                    setTimeout(() => gameContainer.classList.remove('shake'), 300);
+                } else {
+                    gameState.snake.pop();
+                }
+            }
+
+            // Update shake intensity
+            if (gameState.shakeIntensity > 0) {
+                gameState.shakeIntensity -= 0.02;
+            }
+        }
+
+        function endGame() {
+            gameState.gameActive = false;
+            finalScore.textContent = `Score: ${gameState.score}`;
+            gameOverScreen.classList.remove('hidden');
+            hud.style.display = 'none';
+        }
+
+        // ============ RENDERING ============
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#3d7d4f');
+            gradient.addColorStop(0.5, '#2d5a3d');
+            gradient.addColorStop(1, '#1a472a');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // Draw subtle grid pattern
+            ctx.strokeStyle = 'rgba(168, 213, 186, 0.1)';
+            ctx.lineWidth = 0.5;
+            const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
+            const gridSize = settings.gridSize;
+            
+            for (let i = 0; i < Math.floor(CANVAS_WIDTH / gridSize); i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, CANVAS_HEIGHT);
+                ctx.stroke();
+            }
+            for (let i = 0; i < Math.floor(CANVAS_HEIGHT / gridSize); i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(CANVAS_WIDTH, i * gridSize);
+                ctx.stroke();
+            }
+        }
+
+        function drawSnake() {
+            const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
+            const gridSize = settings.gridSize;
+
+            gameState.snake.forEach((segment, index) => {
+                const x = segment.x * gridSize;
+                const y = segment.y * gridSize;
+                const padding = gridSize * 0.1;
+
+                // Draw body with gradient
+                const isHead = index === 0;
+                const gradient = ctx.createLinearGradient(x, y, x + gridSize, y + gridSize);
+                
+                if (isHead) {
+                    gradient.addColorStop(0, '#4CAF50');
+                    gradient.addColorStop(1, '#2E7D32');
+                } else {
+                    gradient.addColorStop(0, '#66BB6A');
+                    gradient.addColorStop(1, '#43A047');
+                }
+
+                ctx.fillStyle = gradient;
+                
+                // Round corners
+                ctx.beginPath();
+                ctx.roundRect(x + padding, y + padding, gridSize - padding * 2, gridSize - padding * 2, 6);
+                ctx.fill();
+
+                // Add yellow spots pattern
+                if (index % 2 === 0) {
+                    ctx.fillStyle = '#FFEB3B';
+                    ctx.beginPath();
+                    ctx.arc(x + gridSize * 0.35, y + gridSize * 0.35, gridSize * 0.12, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(x + gridSize * 0.65, y + gridSize * 0.65, gridSize * 0.12, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Draw eyes for head
+                if (isHead) {
+                    ctx.fillStyle = '#000';
+                    const eyeSize = gridSize * 0.08;
+                    
+                    if (currentDirection.x === 1) { // Right
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.75, y + gridSize * 0.35, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.75, y + gridSize * 0.65, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (currentDirection.x === -1) { // Left
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.25, y + gridSize * 0.35, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.25, y + gridSize * 0.65, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (currentDirection.y === -1) { // Up
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.35, y + gridSize * 0.25, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.65, y + gridSize * 0.25, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else { // Down
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.35, y + gridSize * 0.75, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(x + gridSize * 0.65, y + gridSize * 0.75, eyeSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            });
+        }
+
+        function drawFood() {
+            const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
+            const gridSize = settings.gridSize;
+            const x = gameState.food.x * gridSize + gridSize / 2;
+            const y = gameState.food.y * gridSize + gridSize / 2;
+            const size = gridSize * 0.35;
+
+            // Draw shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + size * 0.8, size * 0.9, size * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw apple body with gradient
+            const gradient = ctx.createRadialGradient(x - size * 0.3, y - size * 0.3, 0, x, y, size);
+            gradient.addColorStop(0, '#FF6B6B');
+            gradient.addColorStop(0.7, '#DC143C');
+            gradient.addColorStop(1, '#8B0000');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Add shine/highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.beginPath();
+            ctx.arc(x - size * 0.3, y - size * 0.3, size * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw stem
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.lineTo(x, y - size * 1.5);
+            ctx.stroke();
+
+            // Draw leaf
+            ctx.fillStyle = '#228B22';
+            ctx.beginPath();
+            ctx.ellipse(x + size * 0.5, y - size * 1.3, size * 0.4, size * 0.2, Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function render() {
+            // Apply shake effect
+            ctx.save();
+            if (gameState.shakeIntensity > 0) {
+                const shakeX = (Math.random() - 0.5) * gameState.shakeIntensity * 4;
+                const shakeY = (Math.random() - 0.5) * gameState.shakeIntensity * 4;
+                ctx.translate(shakeX, shakeY);
+            }
+
+            drawBackground();
+            
+            if (gameState.gameActive || gameState.gamePaused) {
+                drawSnake();
+                drawFood();
+            }
+
+            ctx.restore();
+        }
+
+        // ============ GAME LOOP ============
+        function gameLoop() {
+            updateGame();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ============ INITIALIZATION ============
+        // Set up canvas size
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+
+        // Polyfill for roundRect if not available
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+                if (w < 2 * r) r = w / 2;
+                if (h < 2 * r) r = h / 2;
+                this.beginPath();
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                this.closePath();
+                return this;
+            };
+        }
+
+        // Start the game
+        showStartScreen();
+        gameLoop();
+    </script>
+</body>
+</html>
